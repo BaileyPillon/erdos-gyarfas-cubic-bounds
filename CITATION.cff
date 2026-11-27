@@ -6,8 +6,10 @@ authors:
   - family-names: "Pillon"
     given-names: "Bailey"
 version: "1.0.0"
+doi: "10.5281/zenodo.24604702"
 date-released: "2026-11-26"
 repository-code: "https://github.com/BaileyPillon/erdos-gyarfas-cubic-bounds"
+url: "https://zenodo.org/records/24604702"
 license: MIT
 keywords:
   - "Erdos-Gyarfas conjecture"

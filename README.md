@@ -1,8 +1,10 @@
 # Power-of-Two-Cycle-Free Cubic Graphs: Orientation Theorems and Improved Bounds
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24604702.svg)](https://doi.org/10.5281/zenodo.24604702)
+
 Companion manuscript, explicit graphs (`graph6` and JSON), and standalone verification scripts for:
 
-> Bailey Pillon, *Orientation Theorems and Improved Bounds for Power-of-Two-Cycle-Free Cubic Graphs* (November 2026).
+> Bailey Pillon, *Orientation Theorems and Improved Bounds for Power-of-Two-Cycle-Free Cubic Graphs* (November 2026), Zenodo preprint & archival bundle: [doi:10.5281/zenodo.24604702](https://doi.org/10.5281/zenodo.24604702).
 
 Let $f(k)$ denote the minimum order of a cubic graph containing no simple cycle of length $2^m$ for any $2 \le m \le k$, and let $n_3(g)$ denote the minimum order of a cubic graph of girth at least $g$.
 
