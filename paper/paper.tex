@@ -1,0 +1,643 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\TC}{\mathrm{TC}}
+\newcommand{\Ccyc}{\mathcal{C}}
+\newcommand{\PSL}{\mathrm{PSL}}
+\newcommand{\AGL}{\mathrm{AGL}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+
+\title{Orientation Theorems and Improved Bounds for Power-of-Two-Cycle-Free Cubic Graphs}
+
+\author{Bailey Pillon\thanks{Independent researcher, New Smyrna Beach, Florida. Code and graph data: \url{https://github.com/BaileyPillon/erdos-gyarfas-cubic-bounds}. Computational searches and manuscript preparation were assisted by an AI system; every proof, explicit graph, transfer-matrix identity, and cycle-avoidance claim was independently verified from scratch as described in Section~\ref{sec:repro}.}}
+
+\date{November 26, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The Erd\H{o}s--Gy\'arf\'as conjecture (Erd\H{o}s Problem \#64) asserts that every finite simple graph of minimum degree at least $3$ contains a cycle whose length is a power of two. Following Exoo~(2014) and Garcia~(2026), let $f(k)$ denote the minimum order of a cubic graph with no cycle of length $2^m$ for any $2 \le m \le k$, and let $n_3(g)$ denote the minimum order of a cubic graph of girth at least $g$. We establish five results:
+\begin{enumerate}
+  \item \emph{Unicyclic Orientation Theorem} (Theorem~\ref{thm:unicyclic}): Every finite connected cubic graph $B$ of girth $g \ge 3$ admits an incident-edge assignment $u : V(B) \to E(B)$ such that no $g$-cycle $C$ satisfies $u(v) \in E(C)$ for all $v \in V(C)$. This yields an explicit cyclic orientation repairing Exoo's $450$-vertex construction on the Tutte--Coxeter graph without a SAT solver, and tightens Garcia's bound $f(k) \le 15\,n_3(2^{k-2}+1)$ to $f(k) \le 15\,n_3(2^{k-2})$ for every $k \ge 4$ (in particular $f(6) \le 14{,}400$ from $n_3(16) \le 960$).
+  \item \emph{Exponential Asymptotic Improvement via Fair-Edge Orientation} (Theorem~\ref{thm:lll}): By orienting each edge of a girth-$g$ cubic graph independently with a fair coin and choosing each vertex's $u$-edge uniformly among its outgoing edges, chordlessness for $\ell < 2g - 2$ yields an exact $2 \times 2$ transfer matrix for $\E[t^{b(C)}]$. Applying the Asymmetric Lov\'asz Local Lemma proves $f(k) \le 15\,n_3(\lceil 0.99 \cdot 2^{k-2}\rceil)$ for every $k \ge 12$ (and already improves $2^{k-2}$ at $k = 10, 11$), and asymptotically $f(k) \le 15\,n_3(\lceil (1 - c^* + o(1))\,2^{k-2}\rceil)$ with $c^* = 0.0117645\dots$. Along explicit cubic Ramanujan families of girth $(\tfrac{4}{3} - o(1))\log_2 n$, this reduces the asymptotic exponent of $f(k)$ from $\tfrac{3}{16}\,2^k = 0.1875\,2^k$ to $(1 - c^* + o(1))\tfrac{3}{16}\,2^k < 0.1853\,2^k$, an exponential reduction of factor $2^{\Omega(2^k)}$.
+  \item \emph{Explicit bound for $f(5)$}: Via a mixed expansion of the Tutte--Coxeter graph ($20\,H_{15} + 10\,H_7$), we construct a connected cubic graph $G_{370}$ on $370$ vertices avoiding $C_4, C_8, C_{16}, C_{32}$, improving $f(5) \le 450$ by $80$ vertices, and prove an exact lower bound of $354$ for $\{H_1, K_3, H_7, H_{15}\}$-expansions of $\TC$.
+  \item \emph{Explicit bound for $f(6)$}: On the $620$-vertex, girth-$15$ Biggs--Hoare sextet graph $S(31) = \PSL(2,31)/S_4$, we construct $\{4,8,16,32,64\}$-free cubic graphs of orders $9{,}300$ (oriented $H_{15}$), $8{,}860$ ($55\,H_7 + 565\,H_{15}$ on a distance-$3$ packing), and $8{,}660$ ($80\,H_7 + 540\,H_{15}$ on an independent set), improving $f(6) \le 32{,}640$ to $f(6) \le 8{,}660$, with a matching lower bound of $8{,}060$ on $S(31)$ expansions.
+  \item \emph{Small-gadget exclusions}: Z3-certified CEGAR searches prove that no connected $\{4,8\}$-free vertex gadget on $13$ vertices has pairwise attachment distances at least $(3,3,5)$, and no $C_4$-free vertex gadget on $15$ vertices has pairwise attachment distances at least $(3,3,7)$.
+\end{enumerate}
+All graphs are archived in \texttt{graph6} and JSON formats together with standalone verification scripts. These results tighten finite and asymptotic upper bounds on $f(k)$ and do not resolve the full Erd\H{o}s--Gy\'arf\'as conjecture.
+
+\smallskip
+\noindent\textbf{MSC 2020:} 05C38, 05C35, 05D40.
+\end{abstract}
+
+\section{Introduction}
+
+In 1995, Erd\H{o}s and Gy\'arf\'as~\cite{Erdos1997} conjectured that every finite simple graph $G$ with minimum degree $\delta(G) \ge 3$ contains a simple cycle of length $2^m$ for some integer $m \ge 2$. Liu and Montgomery~\cite{LiuMontgomery2023} proved that sufficiently large average degree forces a power-of-two cycle, leaving the sparse and cubic regimes open. Certified searches establish that any counterexample has at least $24$ vertices avoiding $\{4,8\}$~\cite{Garcia2026} and at least $41$ vertices in general ($49$ for cubic graphs and $67$ for bipartite graphs)~\cite{DucoffeDumitru2026}; structural results of Carr~\cite{Carr2026} and Ducoffe--Dumitru~\cite{DucoffeDumitru2026} show that more than two-thirds of the vertices of any minimal counterexample have degree~$3$.
+
+Following Exoo~\cite{Exoo2014}, let $f(k)$ denote the minimum order of a cubic graph containing no simple cycle of length $2^m$ for any $2 \le m \le k$, and let $n_3(g)$ denote the minimum order of a cubic graph of girth at least $g$. Previously established values and bounds are $f(2) = 10$ (the Petersen graph), $f(3) = 24$~\cite{Markstrom2004,Garcia2026}, $54 \le f(4) \le 78$~\cite{Exoo2014,Garcia2026}, $f(5) \le 450$~\cite{Exoo2014,Garcia2026}, and $f(6) \le 32{,}640$ via Garcia's general bound $f(k) \le 15\,n_3(2^{k-2}+1)$ for all $k \ge 4$~\cite[Theorem~5.1]{Garcia2026}. For cubic graphs, the Erd\H{o}s--Gy\'arf\'as conjecture fails if and only if $f(k) \le 2^k$ for some~$k$.
+
+Table~\ref{tab:summary} summarizes the improvements established in this paper.
+
+\begin{table}[h]
+\centering
+\caption{Comparison of prior published upper bounds on $f(k)$ and the certified bounds established in this paper.}
+\label{tab:summary}
+\vspace{4pt}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Quantity & Prior Best & This Paper & Method / Base Graph \\
+\midrule
+$f(5)$ & $\le 450$~\cite{Exoo2014,Garcia2026} & $\le 370$ & $20\,H_{15} + 10\,H_7$ on Tutte--Coxeter ($30$v, girth $8$) \\
+$f(6)$ (pure $H_{15}$) & $\le 32{,}640$~\cite{Garcia2026} & $\le 9{,}300$ & Oriented $H_{15}$ on Biggs--Hoare $S(31)$ ($620$v, girth $15$) \\
+$f(6)$ (dist-$3$ mix) & $\le 32{,}640$~\cite{Garcia2026} & $\le 8{,}860$ & $55\,H_7 + 565\,H_{15}$ on $S(31)$ (distance-$3$ packing) \\
+$f(6)$ (indep.\ mix) & $\le 32{,}640$~\cite{Garcia2026} & $\le 8{,}660$ & $80\,H_7 + 540\,H_{15}$ on $S(31)$ (independent set) \\
+All $k \ge 4$ & $15\,n_3(2^{k-2}+1)$~\cite{Garcia2026} & $15\,n_3(2^{k-2})$ & Unicyclic Orientation Theorem (Theorem~\ref{thm:unicyclic}) \\
+All $k \ge 12$ & $15\,n_3(2^{k-2}+1)$~\cite{Garcia2026} & $15\,n_3(\lceil 0.99\cdot 2^{k-2}\rceil)$ & Fair-Edge Transfer-Matrix LLL (Theorem~\ref{thm:lll}) \\
+Asymptotic ($k \to \infty$) & $15\,n_3(2^{k-2}+1)$~\cite{Garcia2026} & $15\,n_3(\lceil (1-c^*+o(1))2^{k-2}\rceil)$ & $c^* = 0.0117645\dots$ (Theorem~\ref{thm:lll}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Preliminaries: Window Calculus and Gadgets $H_7, H_{15}$}
+
+We follow the vertex-replacement framework formalized by Garcia~\cite{Garcia2026}. A \emph{vertex gadget} is a finite connected simple graph $H$ having three distinguished \emph{attachment} vertices $u, v, w$ of degree~$2$ and all remaining vertices of degree~$3$. Replacing a vertex $x$ of a cubic base graph $B$ by $H$ deletes $x$ and joins the three former neighbors of $x$ bijectively to $u, v, w$. Let $S_H(p, q)$ denote the set of lengths of simple $p$--$q$ paths in $H$, and let $\Ccyc(H)$ denote its set of simple cycle lengths.
+
+\begin{lemma}[Window Lemma~{\cite[Lemma~3.2]{Garcia2026}}]
+\label{lem:window}
+Let $B$ be a cubic graph and let $G$ be obtained by replacing each vertex $x \in V(B)$ by a vertex gadget $H_x$. Every cycle of $G$ either lies entirely inside a single gadget copy or projects onto a simple cycle $C = (x_1, \dots, x_\ell)$ of $B$ and has length $\ell + \sum_{i=1}^{\ell} s_i$ with $s_i \in S_{H_{x_i}}(p_i, q_i)$, where $p_i, q_i$ are the attachments of $H_{x_i}$ facing $x_{i-1}$ and $x_{i+1}$. Conversely, every such sum occurs as the length of a cycle in~$G$.
+\end{lemma}
+
+Exoo's~\cite{Exoo2014} two core gadgets are $H_7$ (order~$7$) and $H_{15}$ (order~$15$, formed by two copies of $H_7$ joined by one edge and a common top attachment vertex $u$; Figure~\ref{fig:gadgets}). Both possess automorphisms exchanging $v$ and $w$, so an orientation of $H_7$ or $H_{15}$ at a base vertex $x \in V(B)$ is completely determined by specifying the single incident edge $u(x) \in E(B)$ attached to port~$u$. Exhaustive enumeration confirms:
+\begin{align*}
+  \Ccyc(H_7) &= \{3, 5, 6, 7\}, & S_{H_7}(u, v) = S_{H_7}(u, w) &= \{2,\dots,6\}, & S_{H_7}(v, w) &= \{3,\dots,6\}, \\
+  \Ccyc(H_{15}) &= \{3, 5, 6, 7, 9, \dots, 15\}, & S_{H_{15}}(u, v) = S_{H_{15}}(u, w) &= \{3,\dots,14\}, & S_{H_{15}}(v, w) &= \{5,\dots,14\}.
+\end{align*}
+Neither gadget contains any internal power-of-two cycle (since $|V(H_7)| < 8$ and $|V(H_{15})| < 16$). On a base cycle $C$ of length~$\ell$, a vertex $x \in V(C)$ with $u(x) \notin E(C)$ forces a $v$--$w$ traversal, contributing minimum internal length $3$ (for $H_7$) or $5$ (for $H_{15}$), whereas $u(x) \in E(C)$ contributes minimum internal length $2$ (for $H_7$) or $3$ (for $H_{15}$). In particular, under an oriented uniform $H_{15}$-expansion, a base cycle $C$ of length $\ell$ having $b(C) = |\{x \in V(C) : u(x) \notin E(C)\}|$ off-cycle $u$-edges lifts to minimum length $4\ell + 2b(C)$.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  scale=0.88,
+  every node/.style={font=\scriptsize},
+  edge/.style={draw=black!65, line width=0.8pt},
+  bridge/.style={draw=orange!70!black, line width=1.1pt},
+  stub/.style={densely dashed, line width=0.9pt},
+  uport/.style={circle, fill=orange!75!black, draw=orange!40!black, text=white, inner sep=1.2pt, minimum size=11pt, font=\scriptsize\itshape\bfseries},
+  vwport/.style={circle, fill=blue!40!black, draw=black, text=white, inner sep=1.2pt, minimum size=11pt, font=\scriptsize\itshape\bfseries},
+  intv/.style={circle, fill=white, draw=black!70, inner sep=0.8pt, minimum size=9pt, font=\tiny}
+]
+  \draw[rounded corners=4pt, draw=black!20, fill=black!2] (-2.1,-0.8) rectangle (2.1,3.2);
+  \node[font=\footnotesize\bfseries] at (0,2.9) {Gadget $H_7$ ($7$v, $9$e)};
+  \coordinate (h0) at (0,2.2);
+  \coordinate (h5) at (-0.8,1.35);
+  \coordinate (h6) at (0.8,1.35);
+  \coordinate (h3) at (-0.52,0.42);
+  \coordinate (h4) at (0.52,0.42);
+  \coordinate (h1) at (-1.45,0.2);
+  \coordinate (h2) at (1.45,0.2);
+  \draw[stub, draw=orange!75!black] (h0) -- (0,2.62);
+  \draw[stub, draw=blue!40!black] (h1) -- (-1.85,-0.02);
+  \draw[stub, draw=blue!40!black] (h2) -- (1.85,-0.02);
+  \foreach \a/\b in {h1/h3,h3/h4,h4/h2,h5/h1,h2/h6,h3/h5,h5/h0,h0/h6,h6/h4} {
+    \draw[edge] (\a) -- (\b);
+  }
+  \node[uport] at (h0) {u};
+  \node[vwport] at (h1) {v};
+  \node[vwport] at (h2) {w};
+  \node[intv] at (h3) {3};
+  \node[intv] at (h4) {4};
+  \node[intv] at (h5) {5};
+  \node[intv] at (h6) {6};
+  \node[font=\tiny, text=black!75] at (0,-0.35) {$S(u,v)=S(u,w)=\{2,\dots,6\}$};
+  \node[font=\tiny, text=black!75] at (0,-0.62) {$S(v,w)=\{3,\dots,6\}$, no $C_4$};
+
+  \begin{scope}[xshift=7.3cm]
+    \draw[rounded corners=4pt, draw=black!20, fill=black!2] (-4.55,-0.8) rectangle (4.55,3.2);
+    \node[font=\footnotesize\bfseries] at (0,2.9) {Gadget $H_{15}$ ($15$v, $21$e $= 2H_7 + u$)};
+    \draw[rounded corners=4pt, densely dashed, draw=black!30, fill=black!4] (-3.85,-0.15) rectangle (-0.72,2.2);
+    \draw[rounded corners=4pt, densely dashed, draw=black!30, fill=black!4] (0.72,-0.15) rectangle (3.85,2.2);
+    \coordinate (p0) at (-3.55,1.02);
+    \coordinate (p6) at (-2.55,1.65);
+    \coordinate (p5) at (-2.55,0.40);
+    \coordinate (p4) at (-1.48,1.38);
+    \coordinate (p3) at (-1.48,0.66);
+    \coordinate (p2) at (-1.02,1.98);
+    \coordinate (p1) at (-1.02,0.06);
+    \coordinate (p7) at (3.55,1.02);
+    \coordinate (p13) at (2.55,1.65);
+    \coordinate (p12) at (2.55,0.40);
+    \coordinate (p11) at (1.48,1.38);
+    \coordinate (p10) at (1.48,0.66);
+    \coordinate (p9) at (1.02,1.98);
+    \coordinate (p8) at (1.02,0.06);
+    \coordinate (p14) at (0,2.30);
+
+    \draw[stub, draw=orange!75!black] (p14) -- (0,2.68);
+    \draw[stub, draw=blue!40!black] (p0) -- (-4.18,1.02);
+    \draw[stub, draw=blue!40!black] (p7) -- (4.18,1.02);
+    \foreach \a/\b in {p1/p3,p3/p4,p4/p2,p5/p1,p2/p6,p3/p5,p5/p0,p0/p6,p6/p4,
+                       p8/p10,p10/p11,p11/p9,p12/p8,p9/p13,p10/p12,p12/p7,p7/p13,p13/p11} {
+      \draw[edge] (\a) -- (\b);
+    }
+    \draw[bridge] (p1) -- (p8);
+    \draw[bridge] (p2) -- (p14) -- (p9);
+    \node[uport] at (p14) {u};
+    \node[vwport] at (p0) {w};
+    \node[vwport] at (p7) {v};
+    \foreach \k in {1,2,3,4,5,6,8,9,10,11,12,13} {
+      \node[intv] at (p\k) {\k};
+    }
+    \node[font=\tiny, text=black!75] at (0,-0.48) {$S(u,v)=S(u,w)=\{3,\dots,14\}$, \ $S(v,w)=\{5,\dots,14\}$, \ no $C_4, C_8, C_{16}$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Planar embeddings of the vertex gadgets $H_7$ (left) and $H_{15}$ (right). Attachment port $u$ is shown in amber and symmetric ports $v, w$ in navy; dashed stubs indicate external connections to the three incident edges of the cubic base vertex.}
+\label{fig:gadgets}
+\end{figure}
+
+\section{The Unicyclic Orientation Theorem}
+\label{sec:unicyclic}
+
+In~\cite{Exoo2014}, Exoo placed $H_{15}$ at every vertex of the $30$-vertex Tutte--Coxeter graph $\TC$ with $u(x)$ attached to each chord edge. Garcia~\cite[Proposition~4.1]{Garcia2026} observed that $\TC$ contains chord/outer-alternating $8$-cycles, producing $32$-cycles, and used a $90$-clause SAT instance to obtain a valid orientation table~\cite[Theorem~4.2]{Garcia2026}. Here we show that the existence of a $g$-cycle-avoiding orientation is an elementary structural property of every finite connected cubic graph.
+
+\begin{theorem}[Unicyclic Orientation Theorem]
+\label{thm:unicyclic}
+Let $B$ be any finite connected cubic graph of girth $g \ge 3$. Then there exists an assignment $u : V(B) \to E(B)$ selecting one incident edge at each vertex $v \in V(B)$ such that no simple cycle $C$ of length $g$ satisfies $u(v) \in E(C)$ for every $v \in V(C)$.
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1: Existence of a cycle $Z$ of length at least $g + 1$.} Let $P = (v_0, v_1, \dots, v_m)$ be a longest simple path in $B$. Since $B$ is cubic and $P$ is maximal, all three neighbors of $v_0$ lie on $P$; write them as $v_1, v_a, v_b$ with $1 < a < b \le m$. The simple cycle $(v_0, \dots, v_a, v_0)$ has length $a + 1 \ge g$, so the simple cycle $Z = (v_0, \dots, v_b, v_0)$ has length $L = b + 1 > a + 1 \ge g$; in particular $L \ge g + 1 \ge 4$.
+
+\emph{Step 2: Unicyclic functional digraph construction.} Orient $Z = (z_0, z_1, \dots, z_{L-1}, z_0)$ consistently in one cyclic direction by setting $\vec{u}(z_i) = (z_i \to z_{(i+1)\bmod L})$. Since $B$ is connected, let $d(v) = \operatorname{dist}_B(v, V(Z))$ be the shortest-path distance from $v$ to $V(Z)$. For every $v \notin V(Z)$, select a neighbor $p(v)$ with $d(p(v)) = d(v) - 1$ and set $\vec{u}(v) = (v \to p(v))$. Let $u(v) \in E(B)$ be the underlying undirected edge of $\vec{u}(v)$, and let $D = (V(B), \{\vec{u}(v) : v \in V(B)\})$ be the resulting functional digraph in which every vertex has out-degree~$1$.
+
+\emph{Step 3: Absence of directed $2$-cycles and uniqueness of $Z$.} Suppose $D$ contained a directed $2$-cycle $x \to y \to x$. If $x \notin V(Z)$, then $d(y) = d(x) - 1$ and $d(\operatorname{head}(\vec{u}(y))) \le d(y) < d(x)$, so $\operatorname{head}(\vec{u}(y)) \neq x$. If $x \in V(Z)$, then $y$ and $\operatorname{head}(\vec{u}(y))$ are consecutive vertices along $Z$, and $L \ge 4 > 2$ implies $\operatorname{head}(\vec{u}(y)) \neq x$. Thus $D$ contains no directed $2$-cycle. Moreover, every arc leaving $v \notin V(Z)$ strictly decreases $d(\cdot)$, so every vertex reaches $V(Z)$ along a directed path and no vertex outside $V(Z)$ lies on any directed cycle. Since every vertex of $V(Z)$ has its unique outgoing arc along $Z$, the cycle $Z$ is the unique directed cycle of $D$.
+
+\emph{Step 4: Exclusion of $g$-cycles.} Suppose for contradiction that a simple cycle $C$ of length $g$ satisfies $u(v) \in E(C)$ for every $v \in V(C)$. Starting at any $x_0 \in V(C)$, define $x_{i+1} = \operatorname{head}(\vec{u}(x_i))$. Since $u(x_i) \in E(C)$, we have $x_{i+1} \in V(C)$ and $\{x_i, x_{i+1}\} \in E(C)$ for all $i \ge 0$. Because $D$ has no directed $2$-cycle, $x_{i+2} \neq x_i$ for all $i \ge 0$. Every vertex of $C$ has degree $2$ in $C$, so the walk $(x_0, x_1, \dots)$ cannot backtrack and must traverse $C$ monotonically in a single direction, returning to $x_0$ after $g$ steps. Thus $C$ is a directed cycle of $D$, forcing $C = Z$ and contradicting $|C| = g < g + 1 \le |Z|$.
+\end{proof}
+
+\begin{corollary}[Explicit Cyclic Orientation of $G_{450}$]
+\label{cor:g450}
+On the Tutte--Coxeter graph $\TC$ labelled along its outer Hamiltonian $30$-cycle $0, 1, \dots, 29$, setting $u(i) = \{i, (i+1) \bmod 30\}$ cyclically (rather than placing $u$ on the $15$ chords, which induces $15$ directed $2$-cycles) yields a connected cubic graph $G^{\mathrm{cyc}}_{450}$ with no cycle of length $4, 8, 16,$ or $32$, with every $8$-cycle of $\TC$ lifting to length at least~$34$.
+\end{corollary}
+
+\begin{corollary}[Deterministic Bound for all $k \ge 4$]
+\label{cor:fk}
+For every integer $k \ge 4$,
+\[
+  f(k) \le 15 \, n_3(2^{k-2}).
+\]
+\end{corollary}
+
+\begin{proof}
+Let $B$ be a connected component of a minimum-order cubic graph of girth at least $2^{k-2}$ (so $|V(B)| \le n_3(2^{k-2})$ and $g = \operatorname{girth}(B) \ge 2^{k-2} \ge 4$). Replace every vertex of $B$ by $H_{15}$ oriented according to Theorem~\ref{thm:unicyclic}. By Lemma~\ref{lem:window}, internal cycles of $H_{15}$ avoid all powers of two. Every base cycle of length $\ell \ge g + 1$ lifts to length at least $4(g + 1) \ge 2^k + 4 > 2^k$. Every base cycle $C$ of length $\ell = g$ has $b(C) \ge 1$ by Theorem~\ref{thm:unicyclic}, hence lifts to length at least $4g + 2 \ge 2^k + 2 > 2^k$. Since $4g \ge 2^k > 2^{k-1}$, no shorter power-of-two cycle $4, 8, \dots, 2^{k-1}$ occurs either.
+\end{proof}
+
+Corollary~\ref{cor:fk} strictly improves Garcia's bound $f(k) \le 15\,n_3(2^{k-2}+1)$~\cite[Theorem~5.1]{Garcia2026} for all $k \ge 4$: at $k = 4$, $15\,n_3(4) = 90$ (on $K_{3,3}$, versus $150$); at $k = 5$, $15\,n_3(8) = 450$ (versus $870$); and at $k = 6$, using $n_3(16) \le 960$~\cite{ExooJajcay2013}, Corollary~\ref{cor:fk} yields $f(6) \le 14{,}400$ without computational search (versus $32{,}640$).
+
+\section{Exponential Asymptotic Improvement via Fair-Edge Orientation}
+\label{sec:lll}
+
+While Corollary~\ref{cor:fk} reduces the required girth by an additive constant ($2^{k-2}+1 \to 2^{k-2}$), the order $n_3(g)$ grows exponentially in $g$. We now show that a local probabilistic orientation paired with the Asymmetric Lov\'asz Local Lemma~\cite{ErdosLovasz1975} reduces the required girth by a multiplicative constant factor strictly below $1$, yielding an exponential improvement of factor $2^{\Omega(2^k)}$ in the upper bound on $f(k)$.
+
+Define the \emph{fair-edge orientation} of a finite cubic graph $B$ as follows:
+\begin{enumerate}
+  \item Independently orient each edge $e = \{x, y\} \in E(B)$ as $x \to y$ or $y \to x$, each with probability $1/2$.
+  \item Independently at each vertex $v \in V(B)$, if the out-degree $d^+(v) \ge 1$, select $u(v)$ uniformly at random among the $d^+(v)$ outgoing edges at $v$; if $d^+(v) = 0$, select $u(v)$ uniformly at random among all three incident edges of $v$.
+\end{enumerate}
+Reducing the frequency of directed $2$-cycles compared to independent uniform vertex selection strictly lowers the lower-tail rate of $b(C)$ while preserving a closed-form $2 \times 2$ transfer matrix.
+
+\begin{lemma}[Exact Transfer Matrix on Chordless Cycles]
+\label{lem:transfer}
+Let $B$ be a cubic graph of girth $g \ge 4$ and let $C = (v_0, \dots, v_{\ell-1}, v_0)$ be a simple cycle of length $\ell < 2g - 2$. Then $C$ is chordless, its $\ell$ off-cycle incident edges $f_0, \dots, f_{\ell-1}$ are pairwise distinct, and under the fair-edge orientation, for every $t \in (0, 1]$,
+\[
+  \E\!\left[t^{b(C)}\right] = \operatorname{Tr}\!\left(M(t)^\ell\right) \le 2\,\lambda_+(t)^\ell, \qquad
+  M(t) = \frac{1}{2}\begin{pmatrix} \frac{t+3}{4} & \frac{2t+1}{3} \\ \frac{t+5}{6} & \frac{t+3}{4} \end{pmatrix},
+\]
+where the eigenvalues of $M(t)$ satisfy $0 \le \lambda_-(t) < \lambda_+(t)$ and are given by
+\[
+  \lambda_{\pm}(t) = \frac{t + 3}{8} \pm \frac{\sqrt{(2t + 1)(t + 5)}}{6\sqrt{2}}.
+\]
+Consequently, for every integer $b_{\max} \ge 0$ and every $t \in (0, 1]$,
+\[
+  \Prob\bigl[b(C) \le b_{\max}\bigr] \le 2\,t^{-b_{\max}}\,\lambda_+(t)^\ell.
+\]
+\end{lemma}
+
+\begin{proof}
+Any chord of $C$ would split $C$ into two paths of lengths $a$ and $\ell - a$ forming cycles of lengths $a + 1 \ge g$ and $\ell - a + 1 \ge g$, forcing $\ell \ge 2g - 2$, contrary to hypothesis. Because $B$ is cubic and $C$ is chordless, the off-cycle edges $f_0, \dots, f_{\ell-1}$ are pairwise distinct and disjoint from $E(C)$.
+
+Condition on the cycle-edge orientations $(s_0, \dots, s_{\ell-1}) \in \{0, 1\}^\ell$, where $s_i = 0$ denotes $v_i \to v_{i+1}$ and $s_i = 1$ denotes $v_{i+1} \to v_i$. Because $f_0, \dots, f_{\ell-1}$ are distinct edges, their orientation coins and the vertex tie-breaker choices at $v_0, \dots, v_{\ell-1}$ are conditionally mutually independent. At vertex $v_i$, let $d_C^+(v_i) = \mathbf{1}[s_{i-1} = 1] + \mathbf{1}[s_i = 0] \in \{0, 1, 2\}$ be its cycle out-degree. Averaging over the fair orientation of $f_i$ yields the conditional factor $w_j(t) = \E[t^{\mathbf{1}[u(v_i)=f_i]} \mid d_C^+(v_i) = j]$:
+\begin{align*}
+  w_0(t) &= \tfrac{1}{2} t + \tfrac{1}{2}\bigl(\tfrac{1}{3} t + \tfrac{2}{3}\bigr) = \frac{2t + 1}{3}, \\
+  w_1(t) &= \tfrac{1}{2}\bigl(\tfrac{1}{2} t + \tfrac{1}{2}\bigr) + \tfrac{1}{2} = \frac{t + 3}{4}, \\
+  w_2(t) &= \tfrac{1}{2}\bigl(\tfrac{1}{3} t + \tfrac{2}{3}\bigr) + \tfrac{1}{2} = \frac{t + 5}{6}.
+\end{align*}
+Since $(s_{i-1}, s_i)$ equals $(0,0)$ or $(1,1)$ when $d_C^+ = 1$, $(0,1)$ when $d_C^+ = 0$, and $(1,0)$ when $d_C^+ = 2$, averaging over all $2^\ell$ equiprobable cycle-edge orientations gives $\E[t^{b(C)}] = \operatorname{Tr}(M(t)^\ell)$. A direct determinant check gives $\det M(t) = \frac{1}{4}\bigl(\frac{(t+3)^2}{16} - \frac{(2t+1)(t+5)}{18}\bigr) = \frac{(1-t)(5t+13)}{1152} \ge 0$ for all $t \in [0, 1]$, so $0 \le \lambda_-(t) < \lambda_+(t)$ and $\operatorname{Tr}(M(t)^\ell) = \lambda_+(t)^\ell + \lambda_-(t)^\ell \le 2\,\lambda_+(t)^\ell$. Finally, Markov's inequality on the decreasing positive variable $t^{b(C)}$ gives $\Prob[b(C) \le b_{\max}] = \Prob[t^{b(C)} \ge t^{b_{\max}}] \le t^{-b_{\max}} \E[t^{b(C)}] \le 2\,t^{-b_{\max}}\,\lambda_+(t)^\ell$.
+\end{proof}
+
+\begin{lemma}[Vertex Cycle-Count Bound]
+\label{lem:cycbound}
+Let $B$ be a cubic graph of girth $g \ge 3$ and set $r = \lfloor (g - 1)/2 \rfloor$. For every vertex $v \in V(B)$ and every integer $\ell \ge g$, the number $N_\ell(v)$ of simple $\ell$-cycles containing $v$ satisfies
+\[
+  N_\ell(v) \le 3 \cdot 2^{\ell - r - 2} \le \frac{3}{2} \cdot 2^{\ell - g/2}.
+\]
+\end{lemma}
+
+\begin{proof}
+Each simple $\ell$-cycle through $v$ yields two opposite non-backtracking prefix walks of length $\ell - r \ge 1$ starting at $v$; there are at most $3 \cdot 2^{\ell - r - 1}$ such walks. For a given endpoint $w$, at most one simple path of length $r$ connects $w$ back to $v$, since two distinct paths of length $r$ would contain a cycle of length at most $2r \le g - 1 < g$. Dividing by $2$ gives $N_\ell(v) \le 3 \cdot 2^{\ell - r - 2}$. Because $r = \lfloor (g - 1)/2 \rfloor \ge (g - 2)/2$ for every integer $g$, we have $\ell - r - 2 \le \ell - g/2 - 1$.
+\end{proof}
+
+\begin{theorem}[Asymptotic Exponential Improvement on $f(k)$]
+\label{thm:lll}
+Let $\psi(\beta) = \inf_{t \in (0, 1]} \bigl(\log_2 \lambda_+(t) - \beta \log_2 t\bigr)$, and let $c^* = 0.01176455\dots$ denote the unique positive root of $\frac{1}{2} + \psi\!\left(\frac{2c}{1-c}\right) = 0$.
+\begin{enumerate}
+  \item For every integer $k \ge 12$, every cubic graph $B$ of girth $g \ge \lceil 0.99 \cdot 2^{k-2} \rceil$ admits an $H_{15}$-orientation avoiding all cycles of length $4, 8, \dots, 2^k$. In particular,
+  \[
+    f(k) \le 15\,n_3\!\left(\left\lceil 0.99 \cdot 2^{k-2} \right\rceil\right) \qquad \text{for all } k \ge 12.
+  \]
+  (At smaller values, the same bound certifies $f(10) \le 15\,n_3(255)$ and $f(11) \le 15\,n_3(508)$.)
+  \item For every constant $c \in (0, c^*)$, there exists $k_0(c)$ such that for all $k \ge k_0(c)$,
+  \[
+    f(k) \le 15\,n_3\!\left(\left\lceil (1 - c)\,2^{k-2} \right\rceil\right).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $B$ be a cubic graph of girth $g$ satisfying $g \ge \lceil (1 - c)\,2^{k-2} \rceil$ with $0 < c < c^*$ and $4g > 2^{k-1}$. Every internal cycle of $H_{15}$ avoids powers of two, every base cycle of length $\ell \ge g$ lifts to length at least $4g > 2^{k-1}$, and every base cycle of length $\ell > 2^{k-2}$ lifts to length at least $4(2^{k-2} + 1) = 2^k + 4 > 2^k$. Thus only simple cycles $C$ of length $\ell \in [g,\, 2^{k-2}]$ can produce a $2^k$-cycle, and $C$ avoids $2^k$ if and only if $4\ell + 2b(C) > 2^k$, i.e., $b(C) > 2(2^{k-2} - \ell)$. Because $g \ge (1 - c)\,2^{k-2} > \frac{1}{2} \cdot 2^{k-2} + 1$, every such cycle satisfies $\ell < 2g - 2$ and is chordless.
+
+Sample $u$ via the fair-edge orientation and define the bad event $A_C = \{b(C) \le 2(2^{k-2} - \ell)\}$ for each simple cycle $C$ of length $\ell \in [g,\, 2^{k-2}]$. The event $A_C$ depends only on the orientation coins on edges incident to $V(C)$ and the vertex selection coins on $V(C)$. If a cycle $C'$ satisfies $V(C') \cap N_B[V(C)] = \emptyset$, then every vertex of $C'$ is at distance at least $2$ from $V(C)$, so no edge incident to $V(C')$ meets $V(C)$. Hence $A_C$ is mutually independent of the entire family $\{A_{C'} : V(C') \cap N_B[V(C)] = \emptyset\}$. Because $B$ is cubic, every vertex of $C$ has at most one neighbor outside $V(C)$, giving $|N_B[V(C)]| \le 2\ell \le 2 \cdot 2^{k-2}$.
+
+Fix a single parameter $t_0 \in (0, 1)$ satisfying $r_0 := 2 t_0^2 \lambda_+(t_0) < 1$. By Lemma~\ref{lem:transfer}, $\Prob[A_C] \le P(\ell) := 2\,t_0^{-2(2^{k-2} - \ell)}\,\lambda_+(t_0)^\ell$. Set the Asymmetric Lov\'asz Local Lemma weights $x(C) = x(\ell) := 2\,P(\ell)$. Assuming $x(\ell) \le 1/2$ for all $\ell \in [g,\, 2^{k-2}]$, we have $1 - x(\ell) \ge e^{-2x(\ell)}$, so
+\[
+  \prod_{V(C') \cap N_B[V(C)] \neq \emptyset} (1 - x(C'))
+  \ge \exp\!\left(-2\,|N_B[V(C)]|\,\sum_{\ell'=g}^{2^{k-2}} N_{\ell'}(v)\,x(\ell')\right)
+  \ge \exp\!\left(-4 \cdot 2^{k-2} \sum_{\ell'=g}^{2^{k-2}} N_{\ell'}(v)\,x(\ell')\right).
+\]
+By Lemma~\ref{lem:cycbound}, $N_{\ell'}(v)\,x(\ell') \le 6 \cdot 2^{-g/2}\,t_0^{-2 \cdot 2^{k-2}}\,r_0^{\ell'}$, which is a geometric series of ratio $r_0 < 1$. Summing over $\ell' \ge g$ gives
+\[
+  S := 4 \cdot 2^{k-2} \sum_{\ell'=g}^{2^{k-2}} N_{\ell'}(v)\,x(\ell')
+  \le \frac{24}{1 - r_0} \cdot 2^{k-2} \cdot 2^{g/2}\,t_0^{-2(2^{k-2} - g)}\,\lambda_+(t_0)^g.
+\]
+Whenever $x(g) \le 1/2$ and $S \le \ln 2$, we obtain $x(C)\prod(1 - x(C')) \ge 2P(\ell)\cdot e^{-\ln 2} = P(\ell) \ge \Prob[A_C]$ for every $C$, and the Asymmetric Lov\'asz Local Lemma yields $\Prob[\bigcap_C \neg A_C] > 0$.
+
+For part~(1), set $c = 0.01$ and the dyadic rational $t_0 = 2^{-5} = \frac{1}{32}$. Direct evaluation gives
+\[
+  \lambda_+(1/32) = \frac{97}{256} + \frac{\sqrt{2737}}{192} = 0.6513872\dots, \qquad
+  \log_2 \lambda_+(1/32) = -0.6184126\dots, \qquad
+  r_0 = 2^{-9}\lambda_+(1/32) < 0.00128.
+\]
+Since $g \ge 0.99 \cdot 2^{k-2}$, we have $2^{k-2} \le \frac{100}{99}\,g$ and $2(2^{k-2} - g) \le \frac{2}{99}\,g$, whence
+\[
+  \frac{1}{2} + \frac{10}{99} + \log_2 \lambda_+(1/32) = -0.0174025\dots < -0.0174,
+\]
+and $\frac{2400}{99(1 - r_0)} < 24.28 < 25$. Therefore $S < 25\,g \cdot 2^{-0.0174 g}$ and $\log_2 x(g) < 2 - 0.517 g < -1$. Because $g \mapsto 25 g \cdot 2^{-0.0174 g}$ is strictly decreasing for all $g > (0.0174 \ln 2)^{-1} \approx 83$, evaluating at $k = 12$ ($g = \lceil 0.99 \cdot 1024 \rceil = 1014$) gives $25 \cdot 1014 \cdot 2^{-0.0174 \cdot 1014} = 0.1238\dots < \ln 2$, establishing part~(1) simultaneously for every $k \ge 12$. Direct evaluation of $S$ at $t_0 = 1/32$ also verifies $S < \ln 2$ for $(k, g) = (10, 255)$ and $(11, 508)$.
+
+For part~(2), given any $c \in (0, c^*)$, choose $t_0 \in (0, 1)$ achieving $\frac{1}{2} + \log_2 \lambda_+(t_0) - \frac{2c}{1-c}\log_2 t_0 = -\eta < 0$ (at $c^*$, the minimizer is $t^* = 0.03825\dots$, where $2(t^*)^2\lambda_+(t^*) < 0.002 < 1$). Then $S \le O(g \cdot 2^{-\eta g}) < \ln 2$ and $x(g) \to 0$ for all sufficiently large $k$.
+\end{proof}
+
+\begin{corollary}[Exponential Reduction Along Explicit Ramanujan Families]
+\label{cor:exp}
+Applying Theorem~\ref{thm:lll} to explicit infinite families of cubic Ramanujan graphs of girth $g \ge (\frac{4}{3} - o(1))\log_2 n$ (such as the Biggs--Hoare sextet graphs~\cite{BiggsHoare1983} and Morgenstern's cubic Ramanujan graphs~\cite{Morgenstern1994}) yields cubic graphs avoiding all cycles of length $4, 8, \dots, 2^k$ of order $2^{(1 - c^* + o(1))\frac{3}{16}\,2^k} < 2^{0.1853\,2^k}$ (and explicitly $O(2^{0.185625\,2^k})$ for all $k \ge 12$), strictly improving the exponent $\frac{3}{16}\,2^k = 0.1875\,2^k$ of Garcia~\cite[Section~5]{Garcia2026} by an exponential factor $2^{\Omega(2^k)}$.
+\end{corollary}
+
+\begin{proposition}[Counting Barrier for Edge-Transitive Bases]
+\label{prop:barrier}
+No finite edge-transitive cubic graph $B$ of girth $g \le \frac{6}{7} \cdot 2^{k-2}$ admits an $H_{15}$-orientation avoiding $2^k$-cycles.
+\end{proposition}
+
+\begin{proof}
+Let $N_g$ be the number of $g$-cycles of $B$. By edge-transitivity, each edge lies on $g N_g / |E(B)| = 2g N_g / (3|V(B)|)$ cycles of length $g$, so $\sum_{v \in V(B)} c^g_{\min}(v) = \frac{2}{3} g N_g$. Avoiding $2^k$ on every $g$-cycle requires $4g + 2(g - a(C)) > 2^k$, i.e., $a(C) \le 3g - 2^{k-1} - 1$. Summing over all $N_g$ cycles gives $\frac{2}{3} g \le 3g - 2^{k-1} - 1$, hence $g \ge \frac{3}{7}(2^{k-1} + 1) > \frac{6}{7} \cdot 2^{k-2}$.
+\end{proof}
+
+Together, Theorem~\ref{thm:lll} and Proposition~\ref{prop:barrier} bracket the universal girth threshold $\theta^*$ for $H_{15}$-orientations strictly inside $\bigl[\frac{6}{7},\, 1 - c^*\bigr]\,2^{k-2} \approx [0.8571,\, 0.9882]\,2^{k-2}$, establishing that $\theta^* < 2^{k-2}$.
+
+\section{Mixed-Gadget Expansions and $f(5) \le 370$}
+\label{sec:f5}
+
+Uniform replacement by $H_{15}$ leaves substantial margin on most base cycles of $\TC$. Allowing each vertex of $\TC$ to choose independently from $\{H_7, H_{15}\}$ yields a smaller $\{4,8,16,32\}$-free cubic graph.
+
+\begin{theorem}[Upper Bound for $f(5)$]
+\label{thm:g370}
+There exists a connected cubic graph $G_{370}$ on $370$ vertices ($555$ edges) containing no cycle of length $4, 8, 16,$ or $32$. Consequently,
+\[
+  f(5) \le 370.
+\]
+\end{theorem}
+
+\begin{proof}[Construction and Verification]
+Label $\TC$ as in~\cite{Exoo2014,Garcia2026}: outer cycle $0, 1, \dots, 29$ and fifteen chords $\{29+6t, 12+6t\}$, $\{28+6t, 7+6t\}$, $\{26+6t, 3+6t\} \pmod{30}$ for $t = 0, \dots, 4$. Replace $20$ vertices by $H_{15}$ and $10$ vertices by $H_7$ ($20\cdot 15 + 10\cdot 7 = 370$) with $u$-port orientations listed in Table~\ref{tab:g370} and illustrated in Figure~\ref{fig:g370}.
+
+Since every vertex of $\TC$ receives $H_7$ or $H_{15}$ (minimum internal path length $\ge 2$) and $\TC$ has girth~$8$, every lifted cycle projecting onto a base cycle of length $\ell \ge 8$ has length at least $3\ell \ge 24 > 16$, excluding $C_4, C_8,$ and $C_{16}$. Every base cycle of length $\ell \ge 12$ lifts to length at least $3\ell \ge 36 > 32$. Because $\TC$ is bipartite, only base $8$-cycles ($90$ total) and base $10$-cycles ($72$ total) require individual inspection. Exact Window Lemma evaluation confirms minimum lifted lengths $33$ over all $90$ eight-cycles, $40$ over all $72$ ten-cycles, and $48$ over all $300$ twelve-cycles. Independently, canonical rooted DFS on the explicit $370$-vertex graph confirms zero cycles of length $4, 8,$ or $16$.
+\end{proof}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  scale=0.92,
+  every node/.style={font=\scriptsize},
+  h15node/.style={circle, fill=blue!45!black, draw=white, line width=0.8pt, inner sep=0pt, minimum size=7.5pt},
+  h7node/.style={rectangle, rounded corners=1.2pt, fill=orange!75!black, draw=white, line width=0.8pt, inner sep=0pt, minimum size=7.5pt},
+  baseedge/.style={draw=black!22, line width=0.7pt},
+  u15/.style={draw=blue!65!black, line width=1.05pt, -{Stealth[length=4.5pt,width=3.6pt]}, shorten <=4.2pt, shorten >=4.6pt},
+  u7/.style={draw=orange!75!black, line width=1.05pt, -{Stealth[length=4.5pt,width=3.6pt]}, shorten <=4.2pt, shorten >=4.6pt}
+]
+  \def\R{3.15}
+  \foreach \i in {0,...,29} {
+    \pgfmathsetmacro{\ang}{90 - 12*\i}
+    \coordinate (v\i) at (\ang:\R);
+    \coordinate (l\i) at (\ang:\R+0.34);
+  }
+  \foreach \i in {0,...,29} {
+    \pgfmathtruncatemacro{\j}{mod(\i+1,30)}
+    \draw[baseedge] (v\i) -- (v\j);
+  }
+  \foreach \a/\b in {29/12,28/7,26/3,5/18,4/13,2/9,11/24,10/19,8/15,17/0,16/25,14/21,23/6,22/1,20/27} {
+    \draw[baseedge] (v\a) to[bend left=8] (v\b);
+  }
+  \foreach \a/\b/\st in {0/1/u15,3/4/u15,5/4/u15,6/5/u15,7/8/u7,8/9/u15,9/10/u15,11/10/u7,13/12/u15,14/15/u7,19/18/u15,21/22/u7,22/23/u15,24/25/u7,25/26/u15,27/26/u15,28/29/u7,29/0/u15} {
+    \draw[\st] (v\a) -- (v\b);
+  }
+  \foreach \a/\b/\st in {1/22/u15,2/9/u7,4/13/u15,10/19/u15,12/29/u15,15/8/u15,16/25/u7,17/0/u7,18/5/u15,20/27/u7,23/6/u15,26/3/u15} {
+    \draw[\st] (v\a) to[bend left=8] (v\b);
+  }
+  \foreach \i in {0,1,3,4,5,6,8,9,10,12,13,15,18,19,22,23,25,26,27,29} {
+    \node[h15node] at (v\i) {};
+    \node[text=black!75] at (l\i) {\i};
+  }
+  \foreach \i in {2,7,11,14,16,17,20,21,24,28} {
+    \node[h7node] at (v\i) {};
+    \node[text=orange!65!black, font=\scriptsize\bfseries] at (l\i) {\i};
+  }
+  \begin{scope}[xshift=4.35cm, yshift=0.15cm]
+    \draw[rounded corners=4pt, draw=black!20, fill=black!2] (0,-2.5) rectangle (4.0,2.5);
+    \node[anchor=west, font=\footnotesize\bfseries] at (0.25,2.08) {$G_{370}$ Orientation Map};
+    \node[anchor=west, font=\tiny, text=black!65] at (0.25,1.76) {Tutte--Coxeter base ($30$v, girth $8$)};
+    \node[h15node] at (0.42,1.25) {};
+    \node[anchor=west] at (0.72,1.25) {$20 \times H_{15}$ ($300$ vertices)};
+    \node[h7node] at (0.42,0.78) {};
+    \node[anchor=west] at (0.72,0.78) {$10 \times H_7$ ($70$ vertices)};
+    \draw[blue!65!black, line width=1pt, -{Stealth[length=4.5pt,width=3.5pt]}] (0.22,0.28) -- (0.65,0.28);
+    \node[anchor=west] at (0.72,0.28) {$u$-port edge from $H_{15}$};
+    \draw[orange!75!black, line width=1pt, -{Stealth[length=4.5pt,width=3.5pt]}] (0.22,-0.16) -- (0.65,-0.16);
+    \node[anchor=west] at (0.72,-0.16) {$u$-port edge from $H_7$};
+    \draw[baseedge] (0.22,-0.58) -- (0.65,-0.58);
+    \node[anchor=west, text=black!65] at (0.72,-0.58) {Non-$u$ base edge ($15$)};
+    \draw[black!18] (0.25,-0.88) -- (3.75,-0.88);
+    \node[anchor=west, font=\scriptsize\bfseries] at (0.25,-1.18) {Verified Window Bounds};
+    \node[anchor=west, font=\tiny] at (0.25,-1.48) {DFS: $0\,C_4,\;0\,C_8,\;0\,C_{16}$ ($370$v, $555$e)};
+    \node[anchor=west, font=\tiny] at (0.25,-1.76) {All $90$ $C_8 \ge 33$;\; all $72$ $C_{10} \ge 40$};
+    \node[anchor=west, font=\tiny] at (0.25,-2.04) {All $300$ $C_{12} \ge 48$;\; $\ell \ge 12 \Rightarrow 3\ell \ge 36$};
+    \node[anchor=west, font=\tiny, text=black!65] at (0.25,-2.32) {Algebraic floor on $\TC$: $354$ (Prop.~\ref{prop:tcfloor})};
+  \end{scope}
+\end{tikzpicture}
+\caption{Complete gadget assignment and $u$-port orientation of $G_{370}$ on the Tutte--Coxeter graph (Table~\ref{tab:g370}). Navy circles denote $H_{15}$ ($20$ vertices), amber squares denote $H_7$ ($10$ vertices), and colored arrows indicate each vertex's $u$-port incident edge; no reciprocal $u$-edge pair occurs.}
+\label{fig:g370}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Complete $30$-vertex specification of $G_{370}$ ($20\,H_{15} + 10\,H_7$) on $\TC$. Column $u \to$ lists the neighbor of $v$ in $\TC$ attached to port~$u$.}
+\label{tab:g370}
+\vspace{4pt}
+\small
+\begin{tabular}{@{}rcl|rcl|rcl|rcl|rcl@{}}
+\toprule
+$v$ & Gadget & $u\to$ & $v$ & Gadget & $u\to$ & $v$ & Gadget & $u\to$ & $v$ & Gadget & $u\to$ & $v$ & Gadget & $u\to$ \\
+\midrule
+0 & $H_{15}$ & 1  & 6  & $H_{15}$ & 5  & 12 & $H_{15}$ & 29 & 18 & $H_{15}$ & 5  & 24 & $H_7$ & 25 \\
+1 & $H_{15}$ & 22 & 7  & $H_7$    & 8  & 13 & $H_{15}$ & 12 & 19 & $H_{15}$ & 18 & 25 & $H_{15}$ & 26 \\
+2 & $H_7$    & 9  & 8  & $H_{15}$ & 9  & 14 & $H_7$    & 15 & 20 & $H_7$    & 27 & 26 & $H_{15}$ & 3  \\
+3 & $H_{15}$ & 4  & 9  & $H_{15}$ & 10 & 15 & $H_{15}$ & 8  & 21 & $H_7$    & 22 & 27 & $H_{15}$ & 26 \\
+4 & $H_{15}$ & 13 & 10 & $H_{15}$ & 19 & 16 & $H_7$    & 25 & 22 & $H_{15}$ & 23 & 28 & $H_7$ & 29 \\
+5 & $H_{15}$ & 4  & 11 & $H_7$    & 10 & 17 & $H_7$    & 0  & 23 & $H_{15}$ & 6  & 29 & $H_{15}$ & 0  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Exact Lower Bound on Tutte--Coxeter Expansions]
+\label{prop:tcfloor}
+Any expansion of $\TC$ using gadgets from $\{H_1, K_3, H_7, H_{15}\}$ in which every lifted $8$-cycle has length at least $33$ has order at least~$354$.
+\end{proposition}
+
+\begin{proof}
+$\TC$ is edge-transitive with $90$ eight-cycles; each vertex lies on $90 \cdot 8 / 30 = 24$ eight-cycles and each incident edge lies on $90 \cdot 8 / 45 = 16$ eight-cycles, leaving $8$ eight-cycles on which that edge is off-cycle. Across all $90$ eight-cycles, a single vertex of type $H_{15}, H_7, K_3, H_1$ contributes total minimum internal path length $8\cdot 5 + 16\cdot 3 = 88$, $8\cdot 3 + 16\cdot 2 = 56$, $24\cdot 1 = 24$, and $0$, respectively. Avoiding $32$ on every $8$-cycle requires $\Sigma_{\min}(C) \ge 25$ for all $90$ cycles, so
+\[
+  8(11 n_{15} + 7 n_7 + 3 n_3) \ge 90 \cdot 25 = 2{,}250 \implies 11 n_{15} + 7 n_7 + 3 n_3 \ge 282,
+\]
+where $n_{15} + n_7 + n_3 + n_1 = 30$. Substituting $n_7 = 30 - n_{15} - n_3 - n_1$ gives $4 n_{15} \ge 72 + 4 n_3 + 7 n_1$, whence $n_{15} \ge 18 + n_3 + \lceil 7 n_1 / 4 \rceil \ge 18$. Thus
+\[
+  N = 15 n_{15} + 7 n_7 + 3 n_3 + n_1 = (11 n_{15} + 7 n_7 + 3 n_3) + 4 n_{15} + n_1 \ge 282 + 4(18) = 354. \qedhere
+\]
+\end{proof}
+
+\begin{remark}
+$G_{370}$ lies within two gadget swaps ($16$ vertices) of the lower bound $354$. Across $25{,}000{,}000$ simulated-annealing moves over $12$ cores, $19\,H_{15} + 11\,H_7$ (order $362$) stalled at minimum total cycle deficit~$5$, whereas $20\,H_{15} + 10\,H_7$ ($370$) solved in $0.07\,\mathrm{s}$. On the $24$-vertex, girth-$7$ McGee graph, the $32$ seven-cycles fail the counting condition ($\sum_v c^7_{\min}(v) = 144 > 4 \cdot 32 = 128$), ruling out pure $H_{15}$ at order $360$ (confirmed UNSAT by Z3). Whether $362$ or $354$ is satisfiable on $\TC$ remains open.
+\end{remark}
+
+\section{Biggs--Hoare $S(31)$ and $f(6) \le 8{,}660$}
+\label{sec:f6}
+
+In~\cite[Section~5]{Garcia2026}, Garcia showed via a cycle-counting obstruction (Lemma~5.2) that girth at most $13$ cannot support an $H_{15}$-orientation avoiding $C_{64}$, and tested girth-$14$ Cayley graphs of $\AGL(1, p)$ ($p \in \{29, 31, 37\}$, orders $812, 930, 1{,}332$) targeting $f(6) \le 12{,}180$ and $13{,}950$, leaving them undecided. Because $\AGL(1, p)$ is metabelian, its Cayley girth is at most $14$, where avoiding $C_{64}$ on a $14$-cycle requires at least $5/14 \approx 35.7\%$ off-cycle $u$-edges, exceeding the $1/3$ global average.
+
+At girth~$15$, the required off-cycle fraction on shortest cycles drops to $3/15 = 20.0\%$. We construct the $620$-vertex, girth-$15$ Biggs--Hoare sextet graph $S(31)$~\cite{BiggsHoare1983} explicitly as the left-coset graph of $\PSL(2,31)/H$ using three determinant-$1$ matrices over $\mathbb{F}_{31}$:
+\[
+  r = \begin{pmatrix} 8 & 1 \\ 30 & 0 \end{pmatrix}, \qquad
+  s = \begin{pmatrix} 5 & 10 \\ 1 & 27 \end{pmatrix}, \qquad
+  t = \begin{pmatrix} 12 & 29 \\ 26 & 19 \end{pmatrix} \pmod{31}.
+\]
+In $\PSL(2,31)$, $r$ has order~$4$, $s$ has order~$3$, and $(rs)^2 = I$, so $H = \langle r, s \rangle \cong S_4$ has order~$24$. The involution $t \in \PSL(2,31) \setminus H$ normalizes a Sylow-$2$ subgroup $D_4 \subset H$ containing~$r$, giving $|H : (H \cap t H t)| = 3$. Forming edges between $gH$ and $g h t H$ over the three coset representatives $h \in H/D_4$ yields the $620$-vertex, $930$-edge cubic graph $S(31)$ of girth~$15$, with exact short-cycle counts
+\[
+  N_{15} = 1{,}984, \qquad N_{16} = 4{,}185, \qquad N_{17} = 7{,}440, \qquad N_{18} = 6{,}200.
+\]
+
+\begin{theorem}[Upper Bound for $f(6)$]
+\label{thm:g8660}
+There exist connected cubic graphs obtained as expansions of $S(31)$ containing no cycle of length $4, 8, 16, 32,$ or $64$ of orders:
+\begin{enumerate}
+  \item $9{,}300$ (oriented $H_{15}$ on all $620$ vertices),
+  \item $8{,}860$ ($55$ copies of $H_7$ on a distance-$3$ packing and $565$ copies of $H_{15}$), and
+  \item $8{,}660$ ($80$ copies of $H_7$ on an independent set and $540$ copies of $H_{15}$, $12{,}990$ edges).
+\end{enumerate}
+Hence
+\[
+  f(6) \le 8{,}660.
+\]
+\end{theorem}
+
+\begin{proof}[Verification of $G_{8{,}660}$]
+Every cycle of $S(31)$ has length $\ell \ge 15$, and every gadget ($H_7$ or $H_{15}$) contributes minimum internal length at least $2$, so every lifted cycle has length at least $3 \cdot 15 = 45 > 32$, excluding $C_4, C_8, C_{16},$ and $C_{32}$. Because the $80$ vertices replaced by $H_7$ form an independent set in $S(31)$, any base cycle of length $\ell$ contains at most $\lfloor \ell / 2 \rfloor$ copies of $H_7$ (each contributing at least $3$ including one base edge) and at least $\lceil \ell / 2 \rceil$ copies of $H_{15}$ (each contributing at least $4$). Consequently, for every base cycle of length $\ell \ge 19$,
+\[
+  \text{lifted length} \ge 3\lfloor \ell/2 \rfloor + 4\lceil \ell/2 \rceil \ge 3 \cdot 9 + 4 \cdot 10 = 67 > 64.
+\]
+It is therefore exhaustive to verify all base cycles of lengths $\ell \in \{15, 16, 17, 18\}$ ($19{,}809$ cycles total). Exact Window Lemma evaluation confirms minimum lifted lengths $65$ (all $1{,}984$ $C_{15}$), $65$ (all $4{,}185$ $C_{16}$), $69$ (all $7{,}440$ $C_{17}$), and $73$ (all $6{,}200$ $C_{18}$). The explicit $8{,}660$-vertex graph is verified cubic, connected, and free of $C_4$ and $C_8$ by rooted DFS. (For $G_{8{,}860}$, the distance-$3$ packing forces $\ell \ge 18 \implies 3\cdot 6 + 4\cdot 12 = 66 > 64$, leaving only the $13{,}609$ cycles of lengths $15, 16,$ and $17$.)
+\end{proof}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.88, every node/.style={font=\scriptsize}]
+  \draw[rounded corners=4pt, draw=black!20, fill=black!2] (0,0) rectangle (7.4,4.35);
+  \node[font=\footnotesize\bfseries] at (3.7,3.98) {(a) Upper bounds for $f(5)$};
+  \def\xa{3.75}
+  \def\wa{3.0}
+  \pgfmathsetmacro{\fxa}{\xa + 354/950*\wa}
+  \draw[densely dashed, draw=orange!75!black, line width=0.9pt] (\fxa,0.55) -- (\fxa,3.62);
+  \node[anchor=west, font=\tiny\bfseries, text=orange!65!black] at (\fxa+0.04,0.32) {$\TC$ floor $\ge 354$ (Prop.~\ref{prop:tcfloor})};
+  \foreach \lbl/\val/\col/\yy in {
+    {Garcia Thm.~5.1 (girth $9$)}/870/black!35/3.18,
+    {Exoo (2014) / Garcia (2026)}/450/black!55/2.42,
+    {Cor.~\ref{cor:g450} cyclic (no SAT)}/450/blue!55!black/1.66,
+    {This paper: $G_{370}$}/370/teal!75!black/0.90
+  } {
+    \pgfmathsetmacro{\bw}{\val/950*\wa}
+    \node[anchor=east, font=\tiny] at (\xa-0.1,\yy) {\lbl};
+    \fill[\col, rounded corners=1.5pt] (\xa,\yy-0.18) rectangle (\xa+\bw,\yy+0.18);
+    \node[anchor=west, font=\tiny\bfseries, text=\col] at (\xa+\bw+0.06,\yy) {\val};
+  }
+
+  \begin{scope}[xshift=7.75cm]
+    \draw[rounded corners=4pt, draw=black!20, fill=black!2] (0,0) rectangle (7.65,4.35);
+    \node[font=\footnotesize\bfseries] at (3.82,3.98) {(b) Upper bounds for $f(6)$};
+    \def\xb{3.65}
+    \def\wb{3.05}
+    \pgfmathsetmacro{\fxb}{\xb + 8060/36500*\wb}
+    \draw[densely dashed, draw=orange!75!black, line width=0.9pt] (\fxb,0.55) -- (\fxb,3.62);
+    \node[anchor=west, font=\tiny\bfseries, text=orange!65!black] at (\fxb+0.04,0.32) {$S(31)$ floor $\ge 8{,}060$ (Prop.~\ref{prop:s31floor})};
+    \foreach \lbl/\val/\vtxt/\col/\yy in {
+      {Garcia (2026) Thm.~5.1}/32640/{32,640}/black!35/3.30,
+      {Cor.~\ref{cor:fk} (girth $16$, no SAT)}/14400/{14,400}/blue!55!black/2.68,
+      {$S(31)$ pure $H_{15}$}/9300/{9,300}/blue!75!black/2.06,
+      {$S(31)$ dist-$3$ mix ($55\,H_7$)}/8860/{8,860}/teal!55!black/1.44,
+      {This paper: $G_{8,660}$ ($80\,H_7$)}/8660/{8,660}/teal!80!black/0.82
+    } {
+      \pgfmathsetmacro{\bw}{\val/36500*\wb}
+      \node[anchor=east, font=\tiny] at (\xb-0.1,\yy) {\lbl};
+      \fill[\col, rounded corners=1.5pt] (\xb,\yy-0.16) rectangle (\xb+\bw,\yy+0.16);
+      \node[anchor=west, font=\tiny\bfseries, text=\col] at (\xb+\bw+0.06,\yy) {\vtxt};
+    }
+  \end{scope}
+\end{tikzpicture}
+\caption{Comparison of upper bounds for (a) $f(5)$ and (b) $f(6)$. Dashed lines indicate the exact lower bounds established in Propositions~\ref{prop:tcfloor} and~\ref{prop:s31floor} for $\{H_1, K_3, H_7, H_{15}\}$-expansions of $\TC$ and $S(31)$.}
+\label{fig:bounds}
+\end{figure}
+
+\begin{proposition}[Exact Lower Bound on $S(31)$ Expansions]
+\label{prop:s31floor}
+Any expansion of $S(31)$ using gadgets from $\{H_1, K_3, H_7, H_{15}\}$ in which every lifted $15$-cycle has length at least $65$ satisfies $n_{15} \ge 465$ and has order at least $8{,}060$.
+\end{proposition}
+
+\begin{proof}
+$S(31)$ is edge-transitive with $1{,}984$ fifteen-cycles: each vertex lies on $1{,}984 \cdot 15 / 620 = 48$ fifteen-cycles and each incident edge lies on $32$, leaving $16$ off-cycle fifteen-cycles. A single vertex of type $H_{15}, H_7, K_3, H_1$ therefore contributes total minimum internal path length $16\cdot 5 + 32\cdot 3 = 176$, $16\cdot 3 + 32\cdot 2 = 112$, $48$, and $0$, respectively. Avoiding $64$ on all $1{,}984$ fifteen-cycles requires $\Sigma_{\min}(C) \ge 50$ on each, so
+\[
+  176 n_{15} + 112 n_7 + 48 n_3 \ge 1{,}984 \cdot 50 = 99{,}200 \implies 11 n_{15} + 7 n_7 + 3 n_3 \ge 6{,}200.
+\]
+Using $n_{15} + n_7 + n_3 + n_1 = 620$ yields $4 n_{15} \ge 1{,}860 + 4 n_3 + 7 n_1 \implies n_{15} \ge 465$, and therefore
+\[
+  N = (11 n_{15} + 7 n_7 + 3 n_3) + 4 n_{15} + n_1 \ge 6{,}200 + 4(465) = 8{,}060. \qedhere
+\]
+\end{proof}
+
+\section{Small-Gadget Exclusions}
+\label{sec:gadgets}
+
+Garcia~\cite[Proposition~6.2(1)]{Garcia2026} proved that no $\{4,8\}$-free vertex gadget exists on $5$ or $9$ vertices, that $H_7$ and $H_7'$ are the only two on $7$ vertices, and that none on $11$ vertices has pairwise attachment distances at least $(3,3,3)$. A smaller gadget of order $13$ matching $H_{15}$'s $(3,3,5)$ distances, or a $15$-vertex gadget achieving $(3,3,7)$ (which would yield a $31$-vertex doubling gadget without power-of-two cycles), would directly tighten the asymptotic constant in Corollary~\ref{cor:fk} and Theorem~\ref{thm:lll}.
+
+Using a Z3~5.3.1 CEGAR encoding (forbidding $C_4$ via common-neighbor cardinality, fixing the three pairwise-disjoint attachment neighborhoods without loss of generality since all pairwise distances are at least~$3$, enforcing attachment distance lower bounds via reachability layers, and blocking $C_8$ and disconnected models lazily), we obtain:
+
+\begin{proposition}[Z3-Certified Gadget Exclusions]
+\label{prop:gadgets}
+\begin{enumerate}
+  \item No connected $\{4,8\}$-free vertex gadget on $13$ vertices has pairwise attachment distances at least $(3, 3, 5)$ (UNSAT in $469$ CEGAR rounds).
+  \item No $C_4$-free vertex gadget on $15$ vertices has pairwise attachment distances at least $(3, 3, 7)$ (UNSAT in $1$ round, prior to any $C_8$ blocking clause).
+\end{enumerate}
+\end{proposition}
+
+\section{Data, Verification, and Reproducibility}
+\label{sec:repro}
+
+All explicit graphs are archived in standard \texttt{graph6} format (\texttt{graphs/TC30\_base.g6}, \texttt{S31\_base.g6}, \texttt{G90\_k4.g6}, \texttt{G450\_cyclic.g6}, \texttt{G370\_f5.g6}, \texttt{G9300\_f6\_pure\_H15.g6}, \texttt{G8860\_f6\_dist3.g6}, and \texttt{G8660\_f6.g6}) alongside JSON specifications and SHA-256 digests (\texttt{SHA256SUMS.txt} and \texttt{data/verification\_receipt.json}).
+
+The standalone script \texttt{scripts/verify.py} requires only the Python standard library and verifies from scratch: (i) the exact spectra and path-length intervals of $H_7$ and $H_{15}$; (ii) brute-force confirmation of the transfer-matrix identity of Lemma~\ref{lem:transfer} over all $2^{2\ell}$ edge orientations for $\ell \in \{3, 4, 5, 6\}$ together with $60$-digit exact verification of the Asymmetric LLL bounds of Theorem~\ref{thm:lll}; (iii) the algebraic $\PSL(2,31)/S_4$ construction of $S(31)$ from $(r, s, t)$; (iv) all cycle-avoidance, packing, and independent-set claims for $G_{90}$, $G^{\mathrm{cyc}}_{450}$, $G_{370}$, $G_{9{,}300}$, $G_{8{,}860}$, and $G_{8{,}660}$; and (v) bit-for-bit decoding and edge-set equality of every \texttt{graph6} file. The companion script \texttt{scripts/verify\_gadgets\_z3.py} reproduces both parts of Proposition~\ref{prop:gadgets} under \texttt{z3-solver}.
+
+\begin{thebibliography}{11}
+
+\bibitem{BiggsHoare1983}
+N.~L. Biggs and M.~J. Hoare,
+\emph{The sextet construction for cubic graphs},
+Combinatorica \textbf{3} (1983), 153--165.
+
+\bibitem{Carr2026}
+A.~Carr,
+\emph{Every minimal counterexample to the Erd\H{o}s--Gy\'arf\'as conjecture is predominantly cubic},
+arXiv:2605.22844 (2026).
+
+\bibitem{DucoffeDumitru2026}
+G.~Ducoffe and B.~Dumitru,
+\emph{Towards a more structured search for Erd\H{o}s--Gy\'arf\'as counter-examples},
+arXiv:2609.28594 (2026).
+
+\bibitem{Erdos1997}
+P.~Erd\H{o}s,
+\emph{Some old and new problems in various branches of combinatorics},
+Discrete Math.\ \textbf{165/166} (1997), 227--231.
+
+\bibitem{ErdosLovasz1975}
+P.~Erd\H{o}s and L.~Lov\'asz,
+\emph{Problems and results on $3$-chromatic hypergraphs and some related questions},
+in \emph{Infinite and Finite Sets}, Colloq.\ Math.\ Soc.\ J\'anos Bolyai \textbf{10} (1975), 609--627.
+
+\bibitem{Exoo2014}
+G.~Exoo,
+\emph{Three graphs and the Erd\H{o}s--Gy\'arf\'as conjecture},
+arXiv:1403.5636 (2014).
+
+\bibitem{ExooJajcay2013}
+G.~Exoo and R.~Jajcay,
+\emph{Dynamic cage survey},
+Electron.\ J.\ Combin.\ DS16 (2013).
+
+\bibitem{Garcia2026}
+D.~Garcia,
+\emph{Small graphs without power-of-two cycles: a lower bound of $24$, a correction to a construction of Exoo, and explicit bounds for $f(k)$},
+arXiv:2609.04686 (September 2026).
+
+\bibitem{LiuMontgomery2023}
+H.~Liu and R.~Montgomery,
+\emph{A solution to Erd\H{o}s and Hajnal's odd cycle problem},
+J.\ Amer.\ Math.\ Soc.\ \textbf{36} (2023), 1191--1234.
+
+\bibitem{Markstrom2004}
+K.~Markstr\"om,
+\emph{Extremal graphs for some problems on cycles in graphs},
+Congr.\ Numer.\ \textbf{171} (2004), 179--192.
+
+\bibitem{Morgenstern1994}
+M.~Morgenstern,
+\emph{Existence and explicit constructions of $q+1$ regular Ramanujan graphs for every prime power $q$},
+J.\ Combin.\ Theory Ser.\ B \textbf{62} (1994), 44--62.
+
+\end{thebibliography}
+
+\end{document}

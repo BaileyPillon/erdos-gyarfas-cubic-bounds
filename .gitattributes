@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.g6 -text
+*.json -text
+*.pdf binary
+*.png binary
+*.zip binary
+*.gz binary

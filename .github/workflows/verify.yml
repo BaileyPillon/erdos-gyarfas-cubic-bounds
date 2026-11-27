@@ -1,0 +1,19 @@
+name: Verify graphs and bounds
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run standalone zero-dependency verifier
+        run: python -u scripts/verify.py
+      - name: Verify SHA-256 manifest
+        run: sha256sum -c SHA256SUMS.txt

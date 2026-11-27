@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use these graphs, scripts, or results, please cite this work as below."
+type: software
+title: "Orientation Theorems and Improved Bounds for Power-of-Two-Cycle-Free Cubic Graphs"
+authors:
+  - family-names: "Pillon"
+    given-names: "Bailey"
+version: "1.0.0"
+date-released: "2026-11-26"
+repository-code: "https://github.com/BaileyPillon/erdos-gyarfas-cubic-bounds"
+license: MIT
+keywords:
+  - "Erdos-Gyarfas conjecture"
+  - "cubic graphs"
+  - "power-of-two cycles"
+  - "extremal graph theory"
+  - "Lovasz Local Lemma"
+  - "Tutte-Coxeter graph"
+  - "Biggs-Hoare sextet graph"
+abstract: >-
+  Companion paper, explicit cubic graph constructions (graph6 and JSON), and
+  standalone verification scripts establishing a deterministic unicyclic
+  orientation theorem (f(k) <= 15 n_3(2^{k-2}) for all k >= 4), an exponential
+  asymptotic improvement via fair-edge orientation and an exact 2x2 transfer
+  matrix (f(k) <= 15 n_3(ceil(0.99 * 2^{k-2})) for all k >= 12 and
+  c* = 0.0117645...), improved explicit upper bounds f(5) <= 370 and
+  f(6) <= 8,660, matching algebraic lower bounds on Tutte-Coxeter and
+  Biggs-Hoare S(31), and Z3-certified small-gadget exclusions.
